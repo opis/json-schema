@@ -120,6 +120,11 @@ class IriFormats
         if (static::$idn === false) {
             if (function_exists('idn_to_ascii')) {
                 static::$idn = static function (string $value): ?string {
+                    // idn_to_ascii() throws a ValueError for an empty string on PHP 8
+                    if ($value === '') {
+                        return null;
+                    }
+
                     /** @noinspection PhpComposerExtensionStubsInspection */
                     $value = idn_to_ascii($value, 0, INTL_IDNA_VARIANT_UTS46);
 
