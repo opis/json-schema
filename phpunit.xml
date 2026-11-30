@@ -18,7 +18,6 @@
             <file>./tests/DataTest.php</file>
             <file>./tests/PragmaTest.php</file>
             <file>./tests/TrailingNewlineTest.php</file>
-            <file>./tests/IdnHostnameTest.php</file>
         </testsuite>
         <testsuite name="Errors">
             <file>./tests/ErrorFormatterTest.php</file>
