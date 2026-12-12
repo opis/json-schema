@@ -54,6 +54,10 @@ class MaxItemsKeywordParser extends KeywordParser
             }
         }
 
+        if (is_float($value) && fmod($value, 1) == 0) {
+            $value = (int)$value;
+        }
+
         if (!is_int($value) || $value < 0) {
             throw $this->keywordException("{keyword} most be a positive integer", $info);
         }
