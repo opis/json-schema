@@ -22,6 +22,8 @@ use Opis\JsonSchema\Uri;
 
 class IriFormats
 {
+    private const INVALID_PERCENT_ENCODING_REGEX = '/%(?![0-9a-f]{2})/i';
+
     private const SKIP = [0x23, 0x26, 0x2F, 0x3A, 0x3D, 0x3F, 0x40, 0x5B, 0x5C, 0x5D];
 
     /** @var bool|null|callable */
@@ -33,7 +35,7 @@ class IriFormats
      */
     public static function iri(string $value): bool
     {
-        if ($value === '') {
+        if ($value === '' || preg_match(self::INVALID_PERCENT_ENCODING_REGEX, $value)) {
             return false;
         }
 
@@ -54,6 +56,10 @@ class IriFormats
     {
         if ($value === '') {
             return true;
+        }
+
+        if (preg_match(self::INVALID_PERCENT_ENCODING_REGEX, $value)) {
+            return false;
         }
 
         try {
