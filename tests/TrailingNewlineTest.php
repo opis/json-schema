@@ -172,4 +172,47 @@ class TrailingNewlineTest extends TestCase
         $this->assertSame($draft, $parser->parseDraftVersion($uri));
         $this->assertNull($parser->parseDraftVersion($uri . "\n"));
     }
+
+    public function anchorProvider(): array
+    {
+        return [
+            ['2020-12', 'foo'],
+            ['2019-09', 'foo-bar.baz:1_x'],
+        ];
+    }
+
+    /**
+     * @dataProvider anchorProvider
+     */
+    public function testAnchorRefusesTrailingJunk(string $draft, string $anchor)
+    {
+        $parser = new SchemaParser();
+
+        $this->assertSame($anchor, $parser->parseAnchor((object)['$anchor' => $anchor], $draft));
+        $this->assertNull($parser->parseAnchor((object)['$anchor' => $anchor . "\n"], $draft));
+        $this->assertNull($parser->parseAnchor((object)['$anchor' => $anchor . ' bar'], $draft));
+    }
+
+    public function testDynamicRefRefusesTrailingNewlineAndJunk()
+    {
+        $validator = new Validator();
+
+        $schema = static function (string $ref): object {
+            return (object)[
+                '$defs' => (object)['a' => (object)['$dynamicAnchor' => 'foo']],
+                'properties' => (object)['p' => (object)['$dynamicRef' => $ref]],
+            ];
+        };
+
+        $this->assertTrue($validator->validate((object)['p' => 1], $schema('#foo'))->isValid());
+
+        foreach (["#foo\n", '#foo bar'] as $ref) {
+            try {
+                $validator->validate((object)['p' => 1], $schema($ref));
+                $this->fail('Expected a malformed $dynamicRef ' . json_encode($ref) . ' to be rejected');
+            } catch (\Opis\JsonSchema\Exceptions\ParseException $e) {
+                $this->assertStringContainsString('malformed', $e->getMessage());
+            }
+        }
+    }
 }
