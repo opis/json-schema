@@ -64,11 +64,11 @@ class RefKeywordParser extends KeywordParser
                 }
                 $ref = $this->keywordValue($schema, $v['ref']);
                 if ($v['fragment']) {
-                    if (!preg_match('/^#[a-z][a-z0-9\\-.:_]*/i', $ref)) {
-                        $this->keywordException("{keyword} value is malformed", $info, $v['ref']);
+                    if (!preg_match('/^#[a-z][a-z0-9\\-.:_]*\z/i', $ref)) {
+                        throw $this->keywordException("{keyword} value is malformed", $info, $v['ref']);
                     }
                 } elseif ($ref !== '#') {
-                    $this->keywordException("{keyword} supports only '#' as value", $info, $v['ref']);
+                    throw $this->keywordException("{keyword} supports only '#' as value", $info, $v['ref']);
                 }
                 $variation = $v;
                 $recursive = true;
