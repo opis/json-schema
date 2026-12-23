@@ -41,11 +41,18 @@ class DefaultKeyword implements Keyword
         $data = $context->currentData();
 
         if (is_object($data)) {
+            $added = [];
+
             foreach ($this->defaults as $name => $value) {
                 if (!property_exists($data, $name)) {
                     $data->{$name} = Helper::cloneValue($value);
+                    $added[] = (string)$name;
                 }
             }
+
+            // Properties added by this schema count as evaluated, so that
+            // unevaluatedProperties in a parent schema does not reject them
+            $context->addEvaluatedProperties($added);
         }
 
         return null;
