@@ -605,7 +605,7 @@ class ValidationContext
             return false;
         }
 
-        return $this->addEvaluatedItems(range(0, $count));
+        return $this->addEvaluatedItems(range(0, $count - 1));
     }
 
     public function addEvaluatedItems(?array $items): bool

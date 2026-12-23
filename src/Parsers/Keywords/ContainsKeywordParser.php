@@ -82,8 +82,6 @@ class ContainsKeywordParser extends KeywordParser
             if ($min !== null && $max < $min) {
                 throw $this->keywordException("{keyword} must be greater than {$this->minContains}", $info, $this->maxContains);
             }
-        } elseif ($min === 0) {
-            return null;
         }
 
         return new ContainsKeyword($value, $min, $max);
