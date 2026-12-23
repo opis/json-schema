@@ -53,10 +53,11 @@ class ContainsKeyword implements Keyword
         $data = $context->currentData();
         $count = count($data);
 
-        $context->markAllAsEvaluatedItems();
+        // Since draft 2020-12 the matching items count as evaluated
+        $markItems = $context->trackUnevaluated() && $schema->info()->draft() !== '2019-09';
 
         $isMaxNull = $this->max === null;
-        if ($this->min === 0 && ($isMaxNull || $count <= $this->max)) {
+        if ($this->min === 0 && ($isMaxNull || $count <= $this->max) && !$markItems) {
             return null;
         }
 
@@ -68,7 +69,11 @@ class ContainsKeyword implements Keyword
         }
 
         if ($this->value === true) {
-            if ($count) {
+            if ($markItems) {
+                $context->markAllAsEvaluatedItems();
+            }
+
+            if ($count || $this->min === 0) {
                 if (!$isMaxNull && $count > $this->max) {
                     return $this->error($schema, $context, 'maxContains', 'Array must have at most {max} items', [
                         'max' => $this->max,
@@ -82,6 +87,10 @@ class ContainsKeyword implements Keyword
         }
 
         if ($this->value === false) {
+            if ($this->min === 0) {
+                return null;
+            }
+
             return $this->error($schema, $context, 'contains', 'Any array is invalid');
         }
 
@@ -90,25 +99,9 @@ class ContainsKeyword implements Keyword
         }
 
         $errors = [];
-        $valid = 0;
+        $matched = [];
 
         $isMinNull = $this->min === null;
-
-        if ($isMaxNull && $isMinNull) {
-            foreach ($data as $key => $item) {
-                $context->pushDataPath($key);
-                $error = $this->value->validate($context);
-                $context->popDataPath();
-                if ($error) {
-                    $errors[] = $error;
-                } else {
-                    return null;
-                }
-            }
-
-            return $this->error($schema, $context, 'contains', 'At least one array item must match schema', [],
-                $errors);
-        }
 
         foreach ($data as $key => $item) {
             $context->pushDataPath($key);
@@ -118,9 +111,18 @@ class ContainsKeyword implements Keyword
             if ($error) {
                 $errors[] = $error;
             } else {
-                $valid++;
+                $matched[] = $key;
+                if ($isMaxNull && $isMinNull && !$markItems) {
+                    return null;
+                }
             }
         }
+
+        if ($markItems) {
+            $context->addEvaluatedItems($matched);
+        }
+
+        $valid = count($matched);
 
         if (!$isMinNull && $valid < $this->min) {
             return $this->error($schema, $context, 'minContains', 'At least {min} array items must match schema', [
