@@ -200,6 +200,13 @@
                     "minLength": 2,
                     "maxLength": 3
                 }
+            },
+            "names-string": {
+                "type": "object",
+                "propertyNames": {
+                    "type": "string",
+                    "pattern": "^([a-z]+|[1-9][0-9]+)$"
+                }
             }
         },
         "combined": {

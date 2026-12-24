@@ -101,6 +101,14 @@ class ObjectTypeTest extends AbstractTest
             ["{$schema}/names", (object)["ab" => 1, "cde" => 2, "aa" => "x"], true],
             ["{$schema}/names", (object)["a" => 1], false],
             ["{$schema}/names", (object)["abcdef" => 1], false],
+            ["{$schema}/names", (object)["12" => 1, "-34" => 2], true],
+            ["{$schema}/names", (object)["1" => 1], false],
+            ["{$schema}/names", (object)["123456" => 1], false],
+
+            // names-string
+            ["{$schema}/names-string", (object)["ab" => 1, "123" => 2], true],
+            ["{$schema}/names-string", (object)["0" => 1], false],
+            ["{$schema}/names-string", (object)["1a" => 1], false],
         ];
     }
 }
