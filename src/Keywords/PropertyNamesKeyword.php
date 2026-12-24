@@ -62,6 +62,9 @@ class PropertyNamesKeyword implements Keyword
         }
 
         foreach ($props as $prop) {
+            // PHP turns a numeric string that is used as an array key into an integer
+            $prop = (string) $prop;
+
             if ($error = $this->value->validate($context->newInstance($prop, $schema))) {
                 return $this->error($schema, $context, 'propertyNames', "Property '{property}' must match schema", [
                     'property' => $prop,
