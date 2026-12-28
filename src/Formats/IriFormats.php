@@ -96,10 +96,9 @@ class IriFormats
                 return false;
             }
 
-            $m['name'] = $idn($m['name']);
-            if ($m['name'] === null) {
-                return false;
-            }
+            // The local part is not a hostname, so IDNA rules do not apply to it. RFC 6531 allows any
+            // non-ASCII character there, and filter_var() only knows ASCII, so use a letter instead.
+            $m['name'] = preg_replace('/[^\x00-\x7F]/u', 'x', $m['name']);
 
             $m['domain'] = $idn($m['domain']);
             if ($m['domain'] === null) {
