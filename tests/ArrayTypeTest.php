@@ -19,6 +19,15 @@ namespace Opis\JsonSchema\Test;
 
 class ArrayTypeTest extends AbstractTest
 {
+    public function testUniqueItemsReportsTheFirstPairOfStringIndexes(): void
+    {
+        $schema = (object) ['uniqueItems' => true];
+        $error = self::validator()->validate(['a', 'b', 'b', 'a'], $schema)->error();
+
+        $this->assertSame('a', $error->args()['duplicate']);
+        $this->assertSame([0, 3], $error->args()['indexes']);
+    }
+
     /**
      * @inheritDoc
      */
@@ -39,6 +48,8 @@ class ArrayTypeTest extends AbstractTest
             ["{$schema}/interval", ["a"], false],
 
             // unique
+            ["{$schema}/unique", ["01", "1", 1, "0", false], true],
+            ["{$schema}/unique", ["1", 1, "1"], false],
             ["{$schema}/unique", ["a", "b", "c", 1, "1"], true],
             ["{$schema}/unique", [null, 0, false, "", []], true],
             ["{$schema}/unique", [[1], [2], [3]], true],
