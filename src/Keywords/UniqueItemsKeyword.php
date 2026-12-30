@@ -42,8 +42,10 @@ class UniqueItemsKeyword implements Keyword
         $count = count($data);
 
         for ($i = 0; $i < $count - 1; $i++) {
+            $left = $data[$i];
+            $isString = is_string($left);
             for ($j = $i + 1; $j < $count; $j++) {
-                if (Helper::equals($data[$i], $data[$j])) {
+                if ($isString ? $left === $data[$j] : Helper::equals($left, $data[$j])) {
                     return $this->error($schema, $context, 'uniqueItems', 'Array must have unique items', [
                         'duplicate' => $data[$i],
                         'indexes' => [$i, $j],
