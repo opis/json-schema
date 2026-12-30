@@ -7,6 +7,21 @@ use PHPUnit\Framework\TestCase;
 
 class HelperTest extends TestCase
 {
+    public function testNumericStringsAreComparedAsStrings()
+    {
+        $this->assertTrue(Helper::equals('01', '01'));
+        $this->assertFalse(Helper::equals('01', '1'));
+        $this->assertFalse(Helper::equals('1', 1));
+        $this->assertFalse(Helper::equals(1, '1'));
+    }
+
+    public function testOnlyNumbersCompareByNumericValue()
+    {
+        $this->assertTrue(Helper::equals(1, 1.0));
+        $this->assertTrue(Helper::equals(1.0, 1));
+        $this->assertFalse(Helper::equals(1, true));
+    }
+
     public function testConvertAssocArrayToObject()
     {
         $object = Helper::convertAssocArrayToObject(['a' => ['b' => ['c' => 'd']]]);
