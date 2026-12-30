@@ -17,8 +17,18 @@
 
 namespace Opis\JsonSchema\Test;
 
+use Opis\String\Exception\InvalidStringException;
+
 class StringTypeTest extends AbstractTest
 {
+    public function testInvalidUtf8PreservesByteOffset(): void
+    {
+        $this->expectException(InvalidStringException::class);
+        $this->expectExceptionMessage('Invalid UTF-8 string at offset 2');
+
+        self::validator()->validate("é\xff", (object) ['maxLength' => 4]);
+    }
+
     /**
      * @inheritDoc
      */
@@ -41,6 +51,10 @@ class StringTypeTest extends AbstractTest
             ["{$schema}/length", "A", false],
             ["{$schema}/length", str_repeat('A', 11), false],
 
+            ["{$schema}/length", "🙂", false],
+            ["{$schema}/length", "🙂\u{0301}", true],
+            ["{$schema}/length", str_repeat("🙂", 10), true],
+            ["{$schema}/length", str_repeat("🙂", 11), false],
             ["{$schema}/length", "ĂȘ", true],
             ["{$schema}/length", "Î", false],
 
