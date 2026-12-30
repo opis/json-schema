@@ -136,6 +136,10 @@ final class Helper
      */
     public static function isIndexedArray(array $array): bool
     {
+        if (PHP_VERSION_ID >= 80100 && array_is_list($array)) {
+            return true;
+        }
+
         for ($i = 0, $max = count($array); $i < $max; $i++) {
             if (!array_key_exists($i, $array)) {
                 return false;
