@@ -57,6 +57,7 @@ class AnyOfKeyword implements Keyword
 
         foreach ($this->value as $index => $value) {
             if ($value === true) {
+                $errors = [];
                 $ok = true;
                 if ($object) {
                     continue;
@@ -73,13 +74,18 @@ class AnyOfKeyword implements Keyword
             }
 
             if ($error = $context->validateSchemaWithoutEvaluated($value, null, false, $object)) {
-                $errors[] = $error;
+                // Only a complete mismatch reports individual branch errors.
+                if (!$ok) {
+                    $errors[] = $error;
+                }
+                unset($error);
                 continue;
             }
 
             if (!$object) {
                 return null;
             }
+            $errors = [];
             $ok = true;
         }
 
