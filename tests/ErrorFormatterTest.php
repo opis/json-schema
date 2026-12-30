@@ -40,6 +40,32 @@ class ErrorFormatterTest extends TestCase
         $this->formatter = new ErrorFormatter();
     }
 
+    public function testLiteralMessagesAndPlaceholders()
+    {
+        $error = $this->validator->validate(42, (object) ['type' => 'string'])->error();
+
+        $this->assertSame('Échec', $this->formatter->formatErrorMessage($error, 'Échec'));
+        $this->assertSame('Expected type', $this->formatter->formatErrorMessage($error, 'Expected {schema:keyword}'));
+        $this->assertSame('{unknown}', $this->formatter->formatErrorMessage($error, '{unknown}'));
+    }
+
+    public function testLiteralMessagesStillCallCustomArgumentProvider()
+    {
+        $formatter = new class extends ErrorFormatter {
+            public bool $called = false;
+
+            protected function getDefaultArgs(ValidationError $error): array
+            {
+                $this->called = true;
+                return parent::getDefaultArgs($error);
+            }
+        };
+        $error = $this->validator->validate(42, (object) ['type' => 'string'])->error();
+
+        $this->assertSame('Invalid', $formatter->formatErrorMessage($error, 'Invalid'));
+        $this->assertTrue($formatter->called);
+    }
+
     /**
      * @dataProvider validationsProvider
      */
