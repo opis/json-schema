@@ -481,7 +481,11 @@ class ValidationContext
         $shared = $this->sharedObject();
 
         if (!isset($shared->stringLength)) {
-            $shared->stringLength = UnicodeString::getStringLength($this->currentData());
+            $value = $this->currentData();
+            // Keep the original exception and byte offset for malformed UTF-8.
+            $shared->stringLength = extension_loaded('mbstring') && mb_check_encoding($value, 'UTF-8')
+                ? mb_strlen($value, 'UTF-8')
+                : UnicodeString::getStringLength($value);
         }
 
         return $shared->stringLength;
