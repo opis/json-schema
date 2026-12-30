@@ -178,13 +178,17 @@ final class Helper
             return true;
         }
 
-        $type = self::getJsonType($a, false);
-        if ($type === null || $type !== self::getJsonType($b, false)) {
+        if (is_string($a)) {
             return false;
         }
 
-        if ($type === 'number') {
-            return $a == $b;
+        if (is_int($a) || is_float($a)) {
+            return (is_int($b) || is_float($b)) && $a == $b;
+        }
+
+        $type = self::getJsonType($a, false);
+        if ($type === null || $type !== self::getJsonType($b, false)) {
+            return false;
         }
 
         if ($type === "array") {
