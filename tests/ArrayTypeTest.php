@@ -17,8 +17,31 @@
 
 namespace Opis\JsonSchema\Test;
 
+use Opis\JsonSchema\Validator;
+
 class ArrayTypeTest extends AbstractTest
 {
+    public function testMinContainsReportsTheMatchCount()
+    {
+        $schema = (object) ['contains' => (object) ['type' => 'string'], 'minContains' => 2];
+        $validator = new Validator();
+        $error = $validator->validate([1, 'a', 2], $schema)->error();
+
+        $this->assertSame('minContains', $error->keyword());
+        $this->assertSame(['min' => 2, 'count' => 1], $error->args());
+        $this->assertSame([], $error->subErrors());
+        $this->assertTrue($validator->validate([1, 'a', 2, 'b'], $schema)->isValid());
+    }
+
+    public function testMaxContainsAlonePreservesItemErrorsWhenNothingMatches()
+    {
+        $schema = (object) ['contains' => (object) ['type' => 'string'], 'maxContains' => 2];
+        $error = (new Validator())->validate([1, 2, 3], $schema)->error();
+
+        $this->assertSame('contains', $error->keyword());
+        $this->assertCount(3, $error->subErrors());
+    }
+
     /**
      * @inheritDoc
      */
