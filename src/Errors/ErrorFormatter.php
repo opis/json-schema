@@ -209,6 +209,12 @@ class ErrorFormatter
     public function formatErrorMessage(ValidationError $error, ?string $message = null): string
     {
         $message ??= $error->message();
+        // Keep the normal argument hooks for subclasses and the UTF-8 check for literal messages.
+        if (strpos($message, '{') === false && static::class === self::class
+            && get_class($error) === ValidationError::class && preg_match('//u', $message)) {
+            return $message;
+        }
+
         $args = $this->getDefaultArgs($error) + $error->args();
 
         if (!$args) {
