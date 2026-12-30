@@ -618,6 +618,9 @@ class ValidationContext
 
         if (!isset($shared->evaluatedItems)) {
             $shared->evaluatedItems = $items;
+        } elseif ($shared->evaluatedItems === $items && $items === range(0, count($items) - 1)) {
+            // Multiple allOf branches can evaluate the same consecutive indexes.
+            return true;
         } else {
             $shared->evaluatedItems = array_values(array_unique(array_merge($shared->evaluatedItems, $items), SORT_NUMERIC));
         }
