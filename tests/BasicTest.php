@@ -42,6 +42,9 @@ class BasicTest extends AbstractTest
 
             // Enums
             ["{$schema}/enumeration", "b", true],
+            ["{$schema}/enumeration", "B", false],
+            ["{$schema}/enumeration", "5", false],
+            ["{$schema}/enumeration", 5.0, true],
             ["{$schema}/enumeration", 10, false],
 
             // Booleans

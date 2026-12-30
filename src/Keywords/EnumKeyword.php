@@ -47,7 +47,11 @@ class EnumKeyword implements Keyword
         $type = $context->currentDataType();
         $data = $context->currentData();
 
-        if (isset($this->enum[$type])) {
+        if ($type === 'string') {
+            if (in_array($data, $this->enum[$type] ?? [], true)) {
+                return null;
+            }
+        } elseif (isset($this->enum[$type])) {
             foreach ($this->enum[$type] as $value) {
                 if (Helper::equals($value, $data)) {
                     return null;
