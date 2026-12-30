@@ -17,8 +17,36 @@
 
 namespace Opis\JsonSchema\Test;
 
+use Opis\JsonSchema\SchemaLoader;
+use Opis\JsonSchema\ValidationContext;
+
 class ArrayTypeTest extends AbstractTest
 {
+    public function testMergingEvaluatedItemsPreservesFirstOccurrenceOrder(): void
+    {
+        $loader = new SchemaLoader();
+        $context = new ValidationContext(['a', 'b', 'c'], $loader);
+        $context->pushSharedObject($loader->loadObjectSchema((object) [], null, '2020-12'));
+
+        $context->addEvaluatedItems([0, 1]);
+        $this->assertTrue($context->addEvaluatedItems([0, 1]));
+        $this->assertSame([0, 1], $context->getEvaluatedItems());
+
+        $context->addEvaluatedItems([2, 0]);
+        $this->assertSame([0, 1, 2], $context->getEvaluatedItems());
+    }
+
+    public function testIdenticalEvaluatedItemsCanContainDuplicates(): void
+    {
+        $loader = new SchemaLoader();
+        $context = new ValidationContext(['a', 'b', 'c'], $loader);
+        $context->pushSharedObject($loader->loadObjectSchema((object) [], null, '2020-12'));
+
+        $context->addEvaluatedItems([2, 0, 2]);
+        $context->addEvaluatedItems([2, 0, 2]);
+        $this->assertSame([2, 0], $context->getEvaluatedItems());
+    }
+
     /**
      * @inheritDoc
      */
