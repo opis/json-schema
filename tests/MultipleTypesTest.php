@@ -19,6 +19,26 @@ namespace Opis\JsonSchema\Test;
 
 class MultipleTypesTest extends AbstractTest
 {
+    public function testOneOfReportsBranchErrorsOnlyWhenNothingMatches()
+    {
+        $schema = (object) ['oneOf' => [
+            (object) ['type' => 'string'],
+            (object) ['type' => 'integer'],
+            (object) ['type' => 'number', 'minimum' => 1],
+        ]];
+        $validator = self::validator();
+
+        $error = $validator->validate([], $schema)->error();
+        $this->assertSame('oneOf', $error->keyword());
+        $this->assertCount(3, $error->subErrors());
+
+        $this->assertTrue($validator->validate(0, $schema)->isValid());
+
+        $error = $validator->validate(3, $schema)->error();
+        $this->assertSame(['matched' => [1, 2]], $error->args());
+        $this->assertSame([], $error->subErrors());
+    }
+
     /**
      * @inheritDoc
      */

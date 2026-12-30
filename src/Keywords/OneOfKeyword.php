@@ -63,6 +63,7 @@ class OneOfKeyword implements Keyword
                     ]);
                 }
 
+                $errors = [];
                 $matchedIndex = $index;
                 continue;
             }
@@ -73,7 +74,11 @@ class OneOfKeyword implements Keyword
 
             $error = $context->validateSchemaWithoutEvaluated($value, null, false, $object);
             if ($error) {
-                $errors[] = $error;
+                // Only a complete mismatch reports the individual errors.
+                if (!$count) {
+                    $errors[] = $error;
+                }
+                unset($error);
             } else {
                 if (++$count > 1) {
                     $this->addEvaluatedFromArrayObject($object, $context);
@@ -81,6 +86,7 @@ class OneOfKeyword implements Keyword
                         'matched' => [$matchedIndex, $index],
                     ]);
                 }
+                $errors = [];
                 $matchedIndex = $index;
             }
         }
