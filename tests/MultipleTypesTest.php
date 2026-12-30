@@ -39,4 +39,29 @@ class MultipleTypesTest extends AbstractTest
             [$schema, (object)['b' => ''], false],
         ];
     }
+
+    public function testAnyOfCollectsEvaluatedPropertiesAfterAMatch()
+    {
+        $schema = json_decode('{
+            "$schema": "https://json-schema.org/draft/2020-12/schema",
+            "anyOf": [
+                {"type": "string"},
+                {"properties": {"a": true}, "required": ["a"]},
+                {"type": "number"},
+                {"properties": {"b": true}, "required": ["b"]}
+            ],
+            "unevaluatedProperties": false
+        }');
+        $validator = self::validator();
+
+        $this->assertTrue($validator->validate((object) ['a' => 1, 'b' => 2], $schema)->isValid());
+
+        $error = $validator->validate((object) ['a' => 1, 'c' => 2], $schema)->error();
+        $this->assertSame('unevaluatedProperties', $error->keyword());
+        $this->assertSame(['properties' => ['c']], $error->args());
+
+        $error = $validator->validate((object) ['c' => 1], $schema)->error();
+        $this->assertSame('anyOf', $error->keyword());
+        $this->assertCount(4, $error->subErrors());
+    }
 }
