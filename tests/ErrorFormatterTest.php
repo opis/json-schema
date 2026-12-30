@@ -19,6 +19,7 @@ namespace Opis\JsonSchema\Test;
 
 use stdClass;
 use Opis\JsonSchema\Helper;
+use Opis\JsonSchema\JsonPointer;
 use Opis\JsonSchema\Validator;
 use PHPUnit\Framework\TestCase;
 use Opis\JsonSchema\Errors\ErrorFormatter;
@@ -38,6 +39,14 @@ class ErrorFormatterTest extends TestCase
     {
         $this->validator = new Validator();
         $this->formatter = new ErrorFormatter();
+    }
+
+    public function testPointerPathsForArrayItemsAndEscapedKeys(): void
+    {
+        $this->assertSame('/0', JsonPointer::pathToString([0]));
+        $this->assertSame('/1234', JsonPointer::pathToString([1234]));
+        $this->assertSame('/a~1b~0', JsonPointer::pathToString(['a/b~']));
+        $this->assertSame('/0/a~1b~0', JsonPointer::pathToString([0, 'a/b~']));
     }
 
     /**

@@ -332,6 +332,10 @@ final class JsonPointer
             return '/';
         }
 
+        if (count($path) === 1 && isset($path[0]) && is_int($path[0])) {
+            return '/' . $path[0];
+        }
+
         return '/' . implode('/', self::encodePath($path));
     }
 
