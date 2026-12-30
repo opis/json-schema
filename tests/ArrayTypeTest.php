@@ -77,4 +77,13 @@ class ArrayTypeTest extends AbstractTest
             ["{$schema}/items_additional", [-3, "ok", null, null, -3], false, false, null, null, ['2020-12']],
         ];
     }
+
+    public function testMarkAllSkipsReadingItemsWhenTrackingIsDisabled()
+    {
+        $context = $this->createPartialMock(\Opis\JsonSchema\ValidationContext::class, ['trackUnevaluated', 'currentData']);
+        $context->method('trackUnevaluated')->willReturn(false);
+        $context->expects($this->never())->method('currentData');
+
+        $this->assertFalse($context->markAllAsEvaluatedItems());
+    }
 }

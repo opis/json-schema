@@ -596,7 +596,7 @@ class ValidationContext
 
     public function markAllAsEvaluatedItems(): bool
     {
-        return $this->addEvaluatedItems(range(0, count($this->currentData())));
+        return $this->trackUnevaluated() && $this->addEvaluatedItems(range(0, count($this->currentData())));
     }
 
     public function markCountAsEvaluatedItems(int $count): bool
