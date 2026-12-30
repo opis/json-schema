@@ -636,17 +636,17 @@ class ValidationContext
             return null;
         }
 
-        $items = array_keys($this->currentData());
-        if (!$items) {
-            return $items;
+        $data = $this->currentData();
+        if (!$data) {
+            return [];
         }
 
         $evaluated = $this->sharedObject()->evaluatedItems ?? null;
         if (!$evaluated) {
-            return $items;
+            return array_keys($data);
         }
 
-        return array_values(array_diff($items, $evaluated));
+        return array_keys(array_diff_key($data, array_fill_keys($evaluated, true)));
     }
 
     public function validateSchemaWithoutEvaluated(
