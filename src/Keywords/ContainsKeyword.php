@@ -116,7 +116,9 @@ class ContainsKeyword implements Keyword
             $context->popDataPath();
 
             if ($error) {
-                $errors[] = $error;
+                if ($isMinNull) {
+                    $errors[] = $error;
+                }
             } else {
                 $valid++;
             }
