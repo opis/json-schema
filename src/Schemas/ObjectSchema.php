@@ -1,60 +1,61 @@
 <?php
-/* ============================================================================
- * Copyright 2020 Zindex Software
+
+/*
+ * Copyright 2016-2023 Sorin Badea (opis). All Rights Reserved.
  *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
+ * Permission is hereby granted, free of charge, to any person obtaining a
+ * copy of this software and associated documentation files (the "Software"),
+ * to deal in the Software without restriction, including without limitation
+ * the rights to use, copy, modify, merge, publish, distribute, sublicense,
+ * and/or sell copies of the Software, and to permit persons to whom the
+ * Software is furnished to do so, subject to the following conditions:
  *
- *    http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- * ============================================================================ */
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ */
 
 namespace Opis\JsonSchema\Schemas;
 
 use Opis\JsonSchema\{Helper, Keyword, ValidationContext, KeywordValidator};
+use Opis\JsonSchema\Keywords\DefaultKeyword;
 use Opis\JsonSchema\Info\{DataInfo, SchemaInfo};
 use Opis\JsonSchema\Errors\ValidationError;
 use Opis\JsonSchema\KeywordValidators\CallbackKeywordValidator;
 
 class ObjectSchema extends AbstractSchema
 {
-    protected ?KeywordValidator $keywordValidator = null;
+    /** @var Keyword[] */
+    protected $before;
 
-    /** @var Keyword[]|null */
-    protected ?array $before = null;
+    /** @var Keyword[] */
+    protected $after;
 
-    /** @var Keyword[]|null */
-    protected ?array $after = null;
+    /** @var array<string, Keyword[]> */
+    protected $types;
 
-    /** @var Keyword[][]|null */
-    protected ?array $types = null;
+    /** @var KeywordValidator|null */
+    protected $keywordValidator;
 
     /**
      * @param SchemaInfo $info
-     * @param KeywordValidator|null $keywordValidator
-     * @param Keyword[][]|null $types
-     * @param Keyword[]|null $before
-     * @param Keyword[]|null $after
+     * @param Keyword[] $before
+     * @param Keyword[] $after
+     * @param array<string, Keyword[]> $types
+     * @param KeywordValidator|null $validator
      */
-    public function __construct(SchemaInfo $info, ?KeywordValidator $keywordValidator, ?array $types, ?array $before, ?array $after)
+    public function __construct(SchemaInfo $info, array $before = [], array $after = [], array $types = [], ?KeywordValidator $validator = null)
     {
         parent::__construct($info);
         $this->types = $types;
         $this->before = $before;
         $this->after = $after;
-        $this->keywordValidator = $keywordValidator;
+        $this->keywordValidator = $validator;
 
-        if ($keywordValidator) {
-            while ($next = $keywordValidator->next()) {
-                $keywordValidator = $next;
+        if ($validator) {
+            while ($next = $validator->next()) {
+                $validator = $next;
             }
-            $keywordValidator->setNext(new CallbackKeywordValidator([$this, 'doValidate']));
+            $validator->setNext(new CallbackKeywordValidator([$this, 'doValidate']));
         }
     }
 
@@ -66,7 +67,6 @@ class ObjectSchema extends AbstractSchema
         $context->pushSharedObject($this);
         $error = $this->keywordValidator ? $this->keywordValidator->validate($context) : $this->doValidate($context);
         $context->popSharedObject();
-
         return $error;
     }
 
@@ -77,29 +77,42 @@ class ObjectSchema extends AbstractSchema
      */
     public function doValidate(ValidationContext $context): ?ValidationError
     {
-        if ($this->before && ($error = $this->applyKeywords($this->before, $context))) {
-            return $error;
+        $error = null;
+
+        if ($this->before) {
+            $error = $this->applyKeywords($this->before, $context);
         }
 
-        if ($this->types && ($type = $context->currentDataType())) {
-            if (isset($this->types[$type]) && ($error = $this->applyKeywords($this->types[$type], $context))) {
-                return $error;
+        if (!$error && $this->types && ($type = $context->currentDataType())) {
+            if (isset($this->types[$type])) {
+                $error = $this->applyKeywords($this->types[$type], $context);
             }
 
-            if (($type = Helper::getJsonSuperType($type)) && isset($this->types[$type])) {
-                if ($error = $this->applyKeywords($this->types[$type], $context)) {
-                    return $error;
-                }
+            if (!$error && ($type = Helper::getJsonSuperType($type)) && isset($this->types[$type])) {
+                $error = $this->applyKeywords($this->types[$type], $context);
             }
 
             unset($type);
         }
 
-        if ($this->after && ($error = $this->applyKeywords($this->after, $context))) {
-            return $error;
+        if ($this->after) {
+            if (!$error) {
+                $error = $this->applyKeywords($this->after, $context);
+            }
+
+            if ($error) {
+                // Defaults are applied even when validation fails, so that
+                // missing properties are filled in regardless of which
+                // keyword reported the error.
+                foreach ($this->after as $keyword) {
+                    if ($keyword instanceof DefaultKeyword) {
+                        $keyword->validate($context, $this);
+                    }
+                }
+            }
         }
 
-        return null;
+        return $error;
     }
 
     /**
@@ -136,13 +149,25 @@ class ObjectSchema extends AbstractSchema
             return $error_list[0];
         }
 
-        return new ValidationError(
-            '',
-            $this,
-            DataInfo::fromContext($context),
-            'Data must match schema',
-            [],
-            $error_list
-        );
+        $info = $context->currentDataInfo();
+        $sub_errors = [];
+
+        foreach ($error_list as $error) {
+            if ($error->keyword() === 'false') {
+                return $error;
+            }
+            foreach ($error->subErrors() as $sub_error) {
+                $sub_errors[] = $sub_error;
+            }
+        }
+
+        $message = '{keyword} {value} {path}';
+
+        if ($sub_errors) {
+            $message = '{keyword} {value} {path}';
+            return new ValidationError('multiple', $info, $message, [], $sub_errors);
+        }
+
+        return new ValidationError('multiple', $info, $message, [], $error_list);
     }
 }
