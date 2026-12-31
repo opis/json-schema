@@ -18,6 +18,7 @@
 namespace Opis\JsonSchema\Schemas;
 
 use Opis\JsonSchema\{Helper, Keyword, ValidationContext, KeywordValidator};
+use Opis\JsonSchema\Keywords\DefaultKeyword;
 use Opis\JsonSchema\Info\{DataInfo, SchemaInfo};
 use Opis\JsonSchema\Errors\ValidationError;
 use Opis\JsonSchema\KeywordValidators\CallbackKeywordValidator;
@@ -77,29 +78,42 @@ class ObjectSchema extends AbstractSchema
      */
     public function doValidate(ValidationContext $context): ?ValidationError
     {
-        if ($this->before && ($error = $this->applyKeywords($this->before, $context))) {
-            return $error;
+        $error = null;
+
+        if ($this->before) {
+            $error = $this->applyKeywords($this->before, $context);
         }
 
-        if ($this->types && ($type = $context->currentDataType())) {
-            if (isset($this->types[$type]) && ($error = $this->applyKeywords($this->types[$type], $context))) {
-                return $error;
+        if (!$error && $this->types && ($type = $context->currentDataType())) {
+            if (isset($this->types[$type])) {
+                $error = $this->applyKeywords($this->types[$type], $context);
             }
 
-            if (($type = Helper::getJsonSuperType($type)) && isset($this->types[$type])) {
-                if ($error = $this->applyKeywords($this->types[$type], $context)) {
-                    return $error;
-                }
+            if (!$error && ($type = Helper::getJsonSuperType($type)) && isset($this->types[$type])) {
+                $error = $this->applyKeywords($this->types[$type], $context);
             }
 
             unset($type);
         }
 
-        if ($this->after && ($error = $this->applyKeywords($this->after, $context))) {
-            return $error;
+        if ($this->after) {
+            if (!$error) {
+                $error = $this->applyKeywords($this->after, $context);
+            }
+
+            if ($error) {
+                // Defaults are applied even when validation fails, so that
+                // missing properties are filled in regardless of which
+                // keyword reported the error.
+                foreach ($this->after as $keyword) {
+                    if ($keyword instanceof DefaultKeyword) {
+                        $keyword->validate($context, $this);
+                    }
+                }
+            }
         }
 
-        return null;
+        return $error;
     }
 
     /**
